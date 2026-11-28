@@ -1,0 +1,5 @@
+# Match the versions reported by the Google Colab training notebook.
+tensorflow==2.21.0
+keras==3.13.2
+numpy==2.4.6
+Pillow==11.3.0

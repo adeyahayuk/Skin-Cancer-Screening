@@ -2,3 +2,10 @@ node_modules
 dist
 .env
 .env.local
+**/.env
+**/.env.*
+!**/.env.example
+__pycache__/
+*.py[cod]
+backend/.venv/
+backend/model/

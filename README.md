@@ -1,70 +1,114 @@
 # Skrining Lesi Kulit
 
-Aplikasi web skrining visual cepat lesi kulit: pengguna memotret atau mengunggah satu foto, lalu aplikasi menampilkan probabilitas kanker dan bukan kanker. Hanya alat bantu skrining awal, bukan pengganti diagnosis dokter.
+Purwarupa penelitian untuk skrining awal lesi kulit dari foto. Aplikasi ini bukan alat diagnosis medis dan hasilnya bisa salah.
 
-## Struktur repo
+## Struktur
 
-```
-skin-cancer-screening/
-├── frontend/              React + Vite (dihosting di Vercel)
-│   ├── src/
-│   │   ├── App.jsx        layar kamera, unggah, hasil, dan THRESHOLD
-│   │   └── api.js         pemanggilan backend (mock jika VITE_API_URL kosong)
-│   ├── package.json
-│   ├── package-lock.json
-│   └── .env.example
-├── backend/               Django REST API + model (dihosting terpisah)
-│   ├── manage.py
-│   ├── api/
-│   │   ├── views.py       endpoint POST /api/predict
-│   │   └── predictor.py   memuat .tflite dan inferensi
-│   ├── models/
-│   │   └── skin_model.tflite
-│   └── requirements.txt
-├── .gitignore
-└── README.md
+```text
+frontend/   React + Vite, kamera, crop, pratinjau, hasil
+backend/    Django REST API, validasi gambar, inferensi placeholder/model
 ```
 
-`node_modules/`, `dist/`, `.env`, dan dataset tidak di-commit.
+Foto dikirim hanya untuk satu permintaan prediksi, diproses di memori, dan tidak disimpan di localStorage maupun backend.
 
-## Menghubungkan frontend ke backend
+## Menjalankan lokal
 
-Frontend dan backend berjalan di tempat berbeda dan hanya terhubung lewat satu URL.
+Gunakan Node.js 20+ untuk frontend dan Python 3.10+ untuk mode simulasi backend. Untuk menjalankan model, gunakan Python 3.13.16 x64 dengan versi paket yang sama seperti Google Colab. TensorFlow native Windows menjalankan inference dengan CPU; dukungan GPU native Windows tidak tersedia untuk TensorFlow di atas 2.10.
 
-Kontrak endpoint:
+### Frontend
 
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev
 ```
-POST  {VITE_API_URL}
-multipart/form-data, field "image" (JPEG 224x224)
 
-Respons: { "probabilities": { "cancer": 0.82, "non_cancer": 0.18 } }
+Untuk simulasi, biarkan `VITE_API_URL` kosong. Hasil mock deterministik memakai skor internal 0.12 dan UI menampilkan banner **“Mode simulasi: hasil ini bukan keluaran model”**. Skor tidak ditampilkan kepada pengguna.
+
+Untuk menghubungkan backend, isi `frontend/.env`:
+
+```env
+VITE_API_URL=http://localhost:8000/api/predict/
 ```
 
-Langkah menyambungkan (setelah backend aktif di URL HTTPS):
+### Backend
 
-1. Uji backend dulu: `curl -X POST -F "image=@contoh.jpg" https://URL-BACKEND/api/predict`
-2. Di backend, aktifkan CORS untuk domain Vercel (`django-cors-headers`, `CORS_ALLOWED_ORIGINS`).
-3. Di Vercel: **Settings → Environment Variables**, tambahkan `VITE_API_URL` berisi URL endpoint lengkap (centang Production).
-4. **Deployments → ⋯ → Redeploy**. Variabel ditanam saat build, jadi redeploy wajib.
-5. Buka aplikasi dan pastikan badge "Mode mock" sudah hilang.
+```powershell
+cd backend
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+py manage.py runserver 0.0.0.0:8000
+```
 
-Untuk lokal: salin `frontend/.env.example` menjadi `frontend/.env`, isi `VITE_API_URL`, lalu jalankan ulang `npm run dev`.
+File `.env` dibaca otomatis. `CORS_ALLOWED_ORIGINS` harus berisi origin frontend yang tepat, dipisah koma bila ada lebih dari satu. Atur juga `DJANGO_ALLOWED_HOSTS` untuk host backend saat deploy. Jangan gunakan wildcard. URL API frontend dikonfigurasi hanya melalui `VITE_API_URL`.
 
-Catatan backend: normalisasi 1/255 dan urutan kelas harus sama dengan saat training, backend wajib HTTPS, dan gambar pengguna tidak boleh disimpan.
+### Environment variables
 
-## Deploy frontend ke Vercel
+| Variable | Digunakan oleh | Tujuan |
+|---|---|---|
+| `VITE_API_URL` | Frontend | URL lengkap endpoint prediksi. Kosong mengaktifkan simulasi lokal. |
+| `CORS_ALLOWED_ORIGINS` | Backend | Daftar origin frontend yang diizinkan, dipisahkan koma. |
+| `DJANGO_ALLOWED_HOSTS` | Backend | Hostname backend yang diterima Django. |
+| `DJANGO_SECRET_KEY` | Backend | Kunci Django dari environment deployment; jangan commit nilainya. |
+| `DJANGO_DEBUG` | Backend | Aktifkan debug hanya untuk pengembangan lokal. |
+| `MODEL_PATH` | Backend | Path model; default `backend/model/resnet50_finetuned_final.keras`. |
 
-1. Push repo ke GitHub.
-2. Vercel: **Add New → Project**, pilih repo.
-3. Atur **Root Directory** ke `frontend` (folder `backend/` tidak ikut).
-4. Biarkan setelan lain default, klik **Deploy**.
+## API
 
-Setiap push ke `main` men-deploy ulang otomatis. Sebelum backend siap, biarkan `VITE_API_URL` kosong: aplikasi berjalan dengan hasil mock (acak).
+`POST /api/predict/` menerima `multipart/form-data` dengan field `image` (JPEG atau PNG, maksimum 5 MB). Gambar divalidasi dan diproses di memori.
 
-## Menjalankan di HP
+Respons sukses:
 
-Kamera browser butuh HTTPS, jadi cukup buka tautan Vercel (`https://nama-proyek.vercel.app`) di Chrome atau Safari, lalu pilih **Izinkan** saat diminta akses kamera. Jika kamera tidak bisa dipakai, gunakan tombol unggah dari galeri.
+```json
+{
+  "label": "tidak_terindikasi",
+  "score": 0.12,
+  "threshold": 0.2915324866771698,
+  "is_mock": true
+}
+```
 
-Untuk uji lokal di HP saat `npm run dev` berjalan, buka terminal kedua dan jalankan `cloudflared tunnel --url http://localhost:5173` (atau `npx localtunnel --port 5173`), lalu buka tautan HTTPS yang muncul.
+`label` adalah `terindikasi` bila skor sekurangnya threshold, selain itu `tidak_terindikasi`. Kesalahan menggunakan status HTTP 400 atau 500 dan bentuk `{ "error": "pesan" }`. Frontend memberi batas waktu 30 detik.
 
-Sebelum demo: bangunkan backend gratis beberapa menit sebelumnya (biasanya tidur saat sepi), dan coba satu alur lengkap di HP.
+## Memasang model setelah tersedia
+
+Model tidak disertakan. Jangan melatih atau mengunduh model dari aplikasi ini. Salin file model yang sudah disetujui ke `backend/model/resnet50_finetuned_final.keras` (atau atur `MODEL_PATH`), lalu aktifkan environment Python 3.13.16 dan jalankan:
+
+```powershell
+pip install -r requirements.txt -r requirements-model.txt
+```
+
+Versi dari notebook Colab (2026-11-28): Python **3.13.16**, TensorFlow **2.21.0**, Keras **3.13.2**, NumPy **2.4.6**, dan Pillow **11.3.0**. Versi paket dipatok di `requirements-model.txt`; TensorFlow 2.21 menyediakan wheel Windows x64 untuk Python 3.13. Python lokal Windows 3.14 tidak cocok dengan runtime model yang dipatok, jadi pasang Python 3.13.16 x64 berdampingan, lalu buat virtualenv baru dengannya. Inference native Windows memakai CPU.
+
+Contoh setup backend di PowerShell Windows setelah memasang Python 3.13.16 x64:
+
+```powershell
+cd backend
+py -3.13 -m venv .venv313
+.venv313\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt -r requirements-model.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+python manage.py runserver 127.0.0.1:8000
+```
+
+TensorFlow 2.11 ke atas tidak mendukung GPU native Windows; gunakan CPU untuk inference atau WSL2 bila ingin memakai GPU.
+
+Saat file model belum ada, endpoint mengembalikan skor simulasi dan `is_mock: true`. File model kini berada di `backend/model/resnet50_finetuned_final.keras`. Jika file ada, backend memuat `load_model(..., compile=False)` sekali, memperbaiki orientasi EXIF, mengubah gambar ke RGB, resize 224×224 dengan nearest-neighbor, mengubah ke float32 dalam rentang 0–255, menjalankan `resnet50.preprocess_input` tanpa membagi dengan 255, lalu membaca satu keluaran sigmoid. Kegagalan memuat model dikembalikan sebagai HTTP 500, bukan simulasi.
+
+## Uji di ponsel melalui HTTPS
+
+API kamera browser memerlukan HTTPS (kecuali localhost). Jalankan frontend dan backend lokal, lalu buka frontend melalui tunnel HTTPS, misalnya Cloudflare Tunnel:
+
+```powershell
+cloudflared tunnel --url http://localhost:5173
+```
+
+Buka URL HTTPS tunnel di Chrome/Safari pada ponsel, izinkan akses kamera, dan pastikan `VITE_API_URL` mengarah ke backend HTTPS yang dapat dijangkau ponsel serta origin tunnel tercantum dalam `CORS_ALLOWED_ORIGINS`. Vite dev server menerima host tunnel untuk uji lokal. Periksa potret dan lanskap, izin kamera, foto ulang, serta respons simulasi/backend.
+
+## Keterbatasan
+
+Model dirancang untuk enam jenis lesi: ACK, BCC, MEL, NEV, SCC, dan SEK. ACK (lesi pra-kanker) dilatih sebagai kelas bukan kanker. Kutil dan objek lain tidak dikenali. Hasil dapat salah; hasil negatif bukan jaminan aman. Lesi yang berubah, gatal, berdarah, atau mengkhawatirkan perlu diperiksa dokter.
