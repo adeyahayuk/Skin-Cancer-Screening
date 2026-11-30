@@ -47,15 +47,14 @@ class PredictApiTests(SimpleTestCase):
         response = self.client.post(self.url, {'image': upload}, format='multipart')
         self.assertEqual(response.status_code, 400)
 
-    @patch('api.views.predict', return_value=(0.12, True))
-    def test_valid_image_returns_simulated_contract(self, predict_mock):
+    @patch('api.views.predict', return_value=0.12)
+    def test_valid_image_returns_model_prediction_contract(self, predict_mock):
         response = self.client.post(self.url, {'image': png_upload()}, format='multipart')
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data, {
             'label': 'tidak_terindikasi',
             'score': 0.12,
             'threshold': THRESHOLD,
-            'is_mock': True,
         })
         predict_mock.assert_called_once()
 

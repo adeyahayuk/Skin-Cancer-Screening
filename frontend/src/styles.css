@@ -36,8 +36,6 @@ p { line-height: 1.55; }
 .btn:focus-visible, .icon-button:focus-visible, .shutter:focus-visible, .text-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .disclaimer { color: var(--muted); font-size: .84rem; }
 .text-button { min-height: 44px; align-self: center; padding: 8px 12px; border: 0; background: transparent; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.simulation-banner { display: flex; gap: 10px; align-items: center; border: 1px solid #98723B; border-radius: 13px; padding: 12px 14px; background: var(--warning-bg); color: #FFE2A5; font-size: .9rem; font-weight: 650; text-align: left; }
-.simulation-banner span { font-size: 1.1rem; }
 .content-screen { justify-content: flex-start; padding-top: max(28px, env(safe-area-inset-top)); padding-bottom: max(28px, env(safe-area-inset-bottom)); }
 .back { width: max-content; margin-left: -14px; }
 .content-screen > p:not(.eyebrow):not(.disclaimer):not(.note):not(.error) { color: var(--muted); }

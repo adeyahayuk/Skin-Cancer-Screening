@@ -33,7 +33,7 @@ function Info({ onBack }) {
   )
 }
 
-function Home({ onCamera, onUpload, onInfo, isMock, error }) {
+function Home({ onCamera, onUpload, onInfo, error }) {
   const fileRef = useRef(null)
   return (
     <main className="screen home-screen">
@@ -42,7 +42,6 @@ function Home({ onCamera, onUpload, onInfo, isMock, error }) {
       <h1>Skrining Lesi Kulit</h1>
       <p className="lead">Ambil foto lesi untuk mendapat gambaran awal. Hasil ini tidak menggantikan pemeriksaan tenaga medis.</p>
       {error && <p className="error" role="alert">{error}</p>}
-      {isMock && <div className="simulation-banner" role="status"><span aria-hidden="true">ⓘ</span> Mode simulasi: hasil ini bukan keluaran model</div>}
       <div className="home-actions">
         <button className="btn primary" onClick={onCamera}><span aria-hidden="true">◎</span> Buka kamera</button>
         <button className="btn secondary" onClick={() => fileRef.current?.click()}>Pilih foto dari galeri</button>
@@ -195,7 +194,7 @@ function Camera({ onCapture, onBack, onUpload }) {
   )
 }
 
-function Preview({ url, loading, error, isMock, onRetake, onAnalyze }) {
+function Preview({ url, loading, error, onRetake, onAnalyze }) {
   return (
     <main className="screen content-screen">
       <button className="btn quiet back" onClick={onRetake} disabled={loading}>← Foto ulang</button>
@@ -203,7 +202,6 @@ function Preview({ url, loading, error, isMock, onRetake, onAnalyze }) {
       <h1>Periksa potongan foto</h1>
       <img className="thumb" src={url} alt="Potongan persegi yang akan dianalisis" />
       <p className="note">Analisis hanya menggunakan bagian foto di dalam kotak bidik.</p>
-      {isMock && <div className="simulation-banner" role="status"><span aria-hidden="true">ⓘ</span> Mode simulasi: hasil ini bukan keluaran model</div>}
       {error && <p className="error" role="alert">Gagal menganalisis: {error}</p>}
       <div className="stack-actions">
         <button className="btn primary" onClick={onAnalyze} disabled={loading}>{loading ? <><span className="spinner" aria-hidden="true" /> Menganalisis…</> : error ? 'Coba lagi' : 'Analisis foto'}</button>
@@ -214,13 +212,12 @@ function Preview({ url, loading, error, isMock, onRetake, onAnalyze }) {
   )
 }
 
-function Result({ url, result, isMock, onReset }) {
+function Result({ url, result, onReset }) {
   const flagged = result.label === 'terindikasi'
   return (
     <main className="screen content-screen result-screen">
       <p className="eyebrow">HASIL SKRINING</p>
       <img className="thumb result-thumb" src={url} alt="Foto lesi yang dianalisis" />
-      {isMock && <div className="simulation-banner" role="status"><span aria-hidden="true">ⓘ</span> Mode simulasi: hasil ini bukan keluaran model</div>}
       <section className={`verdict ${flagged ? 'warn' : 'ok'}`} aria-live="polite">
         <span className="verdict-icon" aria-hidden="true">{flagged ? '!' : '✓'}</span>
         <div><h1>{flagged ? 'Terindikasi kanker' : 'Tidak terindikasi kanker'}</h1>
@@ -295,7 +292,7 @@ export default function App() {
 
   if (step === 'info') return <Info onBack={() => setStep('home')} />
   if (step === 'camera') return <Camera onCapture={setImage} onUpload={handleUpload} onBack={() => setStep('home')} />
-  if (step === 'preview') return <Preview url={url} loading={loading} error={error} isMock={!!result?.is_mock || !import.meta.env.VITE_API_URL} onRetake={() => { setError(''); setStep('home') }} onAnalyze={analyze} />
-  if (step === 'result') return <Result url={url} result={result} isMock={!!result?.is_mock} onReset={() => { setStep('home'); setBlob(null); setResult(null) }} />
-  return <Home onCamera={() => { setError(''); setStep('camera') }} onUpload={handleUpload} onInfo={() => setStep('info')} isMock={!import.meta.env.VITE_API_URL} error={error} />
+  if (step === 'preview') return <Preview url={url} loading={loading} error={error} onRetake={() => { setError(''); setStep('home') }} onAnalyze={analyze} />
+  if (step === 'result') return <Result url={url} result={result} onReset={() => { setStep('home'); setBlob(null); setResult(null) }} />
+  return <Home onCamera={() => { setError(''); setStep('camera') }} onUpload={handleUpload} onInfo={() => setStep('info')} error={error} />
 }

@@ -22,13 +22,13 @@ def _load_model(model_path: str):
         raise ModelLoadError(f'Model gagal dimuat: {exc}') from exc
 
 
-def predict(image: Image.Image) -> tuple[float, bool]:
-    """Return cancer score [0, 1] and whether the deterministic mock was used."""
+def predict(image: Image.Image) -> float:
+    """Return the model's cancer score in the range [0, 1]."""
     configured_path = Path(os.environ.get('MODEL_PATH', str(DEFAULT_MODEL_PATH)))
     if not configured_path.is_absolute():
         configured_path = Path(__file__).resolve().parents[1] / configured_path
     if not configured_path.is_file():
-        return 0.12, True
+        raise ModelLoadError(f'File model tidak ditemukan: {configured_path.resolve()}')
 
     model = _load_model(str(configured_path.resolve()))
     rgb = ImageOps.exif_transpose(image).convert('RGB')
@@ -42,4 +42,4 @@ def predict(image: Image.Image) -> tuple[float, bool]:
     score = float(prediction[0])
     if not 0 <= score <= 1:
         raise RuntimeError('Skor model berada di luar rentang 0 sampai 1.')
-    return score, False
+    return score

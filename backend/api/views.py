@@ -36,10 +36,10 @@ class PredictView(APIView):
             return Response({'error': 'Gambar tidak dapat dibuka atau rusak.'}, status=400)
 
         try:
-            score, is_mock = predict(image)
+            score = predict(image)
         except ModelLoadError as exc:
             return Response({'error': str(exc)}, status=500)
         except Exception:
             return Response({'error': 'Inferensi gagal. Silakan coba lagi nanti.'}, status=500)
         label = 'terindikasi' if score >= THRESHOLD else 'tidak_terindikasi'
-        return Response({'label': label, 'score': score, 'threshold': THRESHOLD, 'is_mock': is_mock})
+        return Response({'label': label, 'score': score, 'threshold': THRESHOLD})

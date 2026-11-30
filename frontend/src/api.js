@@ -1,12 +1,9 @@
 const API_URL = import.meta.env.VITE_API_URL?.trim()
-const THRESHOLD = 0.2915324866771698
 const TIMEOUT_MS = 30000
 
 export async function predict(blob) {
   if (!API_URL) {
-    await new Promise((resolve) => setTimeout(resolve, 900))
-    const score = 0.12
-    return { label: score >= THRESHOLD ? 'terindikasi' : 'tidak_terindikasi', score, threshold: THRESHOLD, is_mock: true }
+    throw new Error('Backend prediksi belum dikonfigurasi. Isi VITE_API_URL lalu muat ulang aplikasi.')
   }
 
   const body = new FormData()
